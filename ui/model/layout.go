@@ -21,6 +21,7 @@ type layoutInputs struct {
 	paddingSet     bool
 	fullVis        bool
 	pureVis        bool
+	spotifyLayout  bool
 	visRows        int
 	hideSettings   bool
 	hideHelpBar    bool
@@ -202,8 +203,13 @@ func (m *Model) recomputeLayout() {
 		screen:         screen,
 		providerCount:  len(m.providers),
 		paneGen:        paneGen,
+		spotifyLayout:  m.spotifyLayout,
 	}
 	if m.layoutValid && key == m.layoutKey && (m.vis == nil || m.vis.Cols == m.layout.builtinVisCols || (m.width <= 0 && !m.headless && m.vis.Cols == 0)) {
+		return
+	}
+	if m.spotifyLayout && !m.headless && !simplified {
+		m.recomputeSpotifyLayout(width, height, visDisabled, key)
 		return
 	}
 	builtinCols := m.builtinVisualizerWidth(panelWidth)

@@ -650,6 +650,9 @@ func (m *Model) plMgrRefreshList() {
 		}
 		m.plMgrListMaybeAdjustScroll(m.effectivePlaylistVisible())
 	}
+	if m.spotifyLayout {
+		m.refreshSpotifyPlaylists()
+	}
 }
 
 // plMgrListViewCount returns the visible row count on the list screen

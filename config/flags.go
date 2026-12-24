@@ -18,6 +18,7 @@ type Overrides struct {
 	BitDepth        *int
 	Play            *bool
 	Simplified      *bool
+	Layout          *string
 	HideHelpBar     *bool
 	Expanded        *bool
 	AudioDevice     *string
@@ -72,6 +73,9 @@ func (o Overrides) Apply(cfg *Config) {
 	}
 	if o.Simplified != nil {
 		cfg.Simplified = *o.Simplified
+	}
+	if o.Layout != nil {
+		cfg.Layout = *o.Layout
 	}
 	if o.HideHelpBar != nil {
 		cfg.HideHelpBar = *o.HideHelpBar

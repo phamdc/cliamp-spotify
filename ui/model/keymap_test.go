@@ -29,6 +29,7 @@ var focusKeyHandlers = map[string]commandMode{
 	"handleProviderPaneKey": commandModeProvider,
 	"handleSpeedKey":        commandModeSpeed,
 	"handleProvPillKey":     commandModeProviderPill,
+	"handleSidebarKey":      commandModeMain,
 }
 
 // TestReservedKeysCoversHandleKey is a drift guard. Every key that the main

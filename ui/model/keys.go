@@ -284,6 +284,10 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	}
 
 	switch m.focus {
+	case focusSidebar:
+		if cmd, handled := m.handleSidebarKey(msg); handled {
+			return cmd
+		}
 	case focusProvider:
 		return m.handleProviderPaneKey(msg)
 	case focusSpeed:

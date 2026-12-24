@@ -83,6 +83,7 @@ const (
 	focusSearch
 	focusProvider
 	focusNetSearch
+	focusSidebar
 )
 
 func (f focusArea) label() string {
@@ -107,6 +108,8 @@ func (f focusArea) label() string {
 		return "Search"
 	case focusNetSearch:
 		return "Online Search"
+	case focusSidebar:
+		return "Library"
 	default:
 		return ""
 	}
@@ -117,6 +120,16 @@ func (f focusArea) label() string {
 // main playback screen and the provider playlist pane.
 func (m Model) mainFocusAreas() []focusArea {
 	areas := []focusArea{focusPlaylist}
+	if m.spotifyLayout {
+		geom := m.spotifyGeometry()
+		if geom.showSidebar {
+			areas = append(areas, focusSidebar)
+		}
+		if geom.showRight {
+			areas = append(areas, m.settingsPaneFocusAreas(geom.rightRect.h-2)...)
+		}
+		return areas
+	}
 	if m.simplified || m.layout.tier == layoutMinimal || m.layout.tier == layoutTooSmall {
 		return areas
 	}
@@ -357,6 +370,7 @@ type Model struct {
 	layout          frameLayout
 	layoutKey       layoutInputs
 	layoutValid     bool
+	spotifyLayout   bool
 	clockFresh      bool
 	textInput       textEditor
 	layoutText      string // what the layout typed for the key physicalKey rewrote, while it is handled

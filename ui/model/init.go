@@ -168,6 +168,20 @@ func (m *Model) SetSimplified(v bool) {
 	m.normalizeMainFocus()
 }
 
+// SetSpotifyLayout enables the Spotify-style 3-column + bottom player bar
+// layout. The right Settings/EQ/Visualizer pane defaults to closed for a
+// wider track list and minimal idle CPU usage.
+func (m *Model) SetSpotifyLayout(v bool) {
+	m.spotifyLayout = v
+	if v {
+		m.hideSettings = true
+		m.ensureSpotify().showEQ = false
+		m.refreshSpotifyPlaylists()
+	}
+	m.refreshChrome()
+	m.normalizeMainFocus()
+}
+
 // SetKeepSearchOpen keeps the Ctrl+F results open after q (queue next) and a
 // (append), so several results can be queued from one search.
 func (m *Model) SetKeepSearchOpen(v bool) {
@@ -186,7 +200,13 @@ func (m *Model) SetHideHelpBar(v bool) {
 // drawn as stacked rows.
 func (m *Model) SetHideSettingsPane(v bool) {
 	m.hideSettings = v
+	if m.spotifyLayout {
+		m.ensureSpotify().showEQ = !v
+	}
 	m.refreshChrome()
+	if m.spotifyLayout {
+		m.normalizeMainFocus()
+	}
 }
 
 // SetShowMetadata expands the highlighted-track details below Settings.
