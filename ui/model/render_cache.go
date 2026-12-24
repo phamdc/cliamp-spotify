@@ -162,6 +162,7 @@ type renderCaches struct {
 	pane     *paneCache
 	slotVis  *slotVisualizers
 	artRef   *artRef
+	spotify  *spotifyState
 }
 
 func (m *Model) ensureCaches() *renderCaches {

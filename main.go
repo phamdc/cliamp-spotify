@@ -531,6 +531,9 @@ func configureModel(m *model.Model, cfg config.Config, headless bool) {
 	if cfg.HideSettingsPane {
 		m.SetHideSettingsPane(true)
 	}
+	if cfg.Layout != "classic" && !cfg.Simplified {
+		m.SetSpotifyLayout(true)
+	}
 	if cfg.KeepSearchOpen {
 		m.SetKeepSearchOpen(true)
 	}

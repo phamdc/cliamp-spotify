@@ -42,6 +42,8 @@ func buildApp() *cli.Command {
 		&cli.StringFlag{Name: "repeat", Usage: "repeat mode: off, all, one"},
 		&cli.BoolWithInverseFlag{Name: "mono", Usage: "use mono output", HideDefault: true},
 		&cli.BoolWithInverseFlag{Name: "simplified", Usage: "show only the track, time and progress", HideDefault: true},
+		&cli.BoolFlag{Name: "classic", Usage: "use the classic Winamp-style layout instead of Spotify layout", HideDefault: true},
+		&cli.StringFlag{Name: "layout", Usage: "UI layout mode: spotify or classic"},
 		&cli.BoolWithInverseFlag{Name: "help-bar", Usage: "show key hints. Press ? for the full keymap", Value: true, HideDefault: true},
 		&cli.BoolWithInverseFlag{Name: "expanded", Usage: "expand the playlist at startup", HideDefault: true},
 		&cli.StringFlag{Name: "provider", Usage: "default provider: " + providerFlagValues()},
@@ -354,6 +356,19 @@ func overridesFromFlags(c *cli.Command) (config.Overrides, error) {
 	if c.IsSet("simplified") {
 		v := c.Bool("simplified")
 		ov.Simplified = &v
+	}
+	if c.IsSet("classic") && c.Bool("classic") {
+		v := "classic"
+		ov.Layout = &v
+	}
+	if c.IsSet("layout") {
+		v := strings.ToLower(c.String("layout"))
+		switch v {
+		case "spotify", "classic":
+			ov.Layout = &v
+		default:
+			return ov, fmt.Errorf("--layout must be spotify or classic (got %q)", v)
+		}
 	}
 	if c.IsSet("help-bar") {
 		v := !c.Bool("help-bar")
