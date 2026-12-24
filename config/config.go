@@ -630,6 +630,7 @@ type Config struct {
 	ResampleQuality  int                          // beep resample quality factor (1–4)
 	BitDepth         int                          // PCM bit depth for FFmpeg output: 16 or 32
 	Simplified       bool                         // simplified playback view: track summary and time strip
+	Layout           string                       // UI layout mode: "spotify" (default) or "classic"
 	HideHelpBar      bool                         // hide the key-binding hint bar above the status line
 	HideSettingsPane bool                         // close the settings pane beside the playlist
 	KeepSearchOpen   bool                         // keep the Ctrl+F results open after q (queue next) or a (append)
@@ -1237,6 +1238,8 @@ func (c *Config) setTopLevel(key, val string) error {
 		}
 	case "simplified":
 		return setBool(&c.Simplified, val)
+	case "layout":
+		return setChoice(&c.Layout, val, "spotify", "classic")
 	case "hide_help_bar":
 		return setBool(&c.HideHelpBar, val)
 	case "hide_settings_pane":

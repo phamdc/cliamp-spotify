@@ -121,6 +121,11 @@ func (m *Model) handleUIMsg(msg tea.Msg) tea.Cmd {
 	case tea.PasteMsg:
 		return m.handlePaste(msg.Content)
 
+	case tea.MouseClickMsg, tea.MouseWheelMsg:
+		cmd := m.handleSpotifyMouse(msg)
+		m.adjustScroll()
+		return cmd
+
 	case tea.ForegroundColorMsg:
 		m.terminalColorReported(msg.Color, ui.SetTerminalForeground)
 		return nil

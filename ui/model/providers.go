@@ -201,6 +201,9 @@ func (m *Model) replaceProviderLists(lists []playlist.PlaylistInfo) {
 // remote provider's pane must not receive an unrelated fetch (or surface an
 // unrelated fetch error) because of a local write.
 func (m *Model) refreshPaneAfterLocalWrite() tea.Cmd {
+	if m.spotifyLayout {
+		m.refreshSpotifyPlaylists()
+	}
 	if m.activeProviderKey() != providerKeyLocal {
 		return nil
 	}

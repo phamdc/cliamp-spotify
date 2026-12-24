@@ -264,18 +264,24 @@ func (m Model) View() tea.View {
 	case screenFullVisualizer:
 		content = m.renderFullVisualizer()
 	default:
-		// Overlays render in the playlist region (renderMainBody), with their
-		// header/help supplied by renderPlaylistHeader / renderHelp. List-heavy
-		// tasks collapse to a compact now-playing summary so they can use the
-		// reclaimed rows for browsing.
-		body := m.renderBodyRegion()
-		content = strings.Join(m.mainSections(body, true, contentFirst), "\n")
+		if m.spotifyLayout && !m.usesSimplifiedLayout() {
+			content = m.renderSpotifyView()
+		} else {
+			// Overlays render in the playlist region (renderMainBody), with their
+			// header/help supplied by renderPlaylistHeader / renderHelp. List-heavy
+			// tasks collapse to a compact now-playing summary so they can use the
+			// reclaimed rows for browsing.
+			body := m.renderBodyRegion()
+			content = strings.Join(m.mainSections(body, true, contentFirst), "\n")
+		}
 	}
 
 	// Fast path for pure fullscreen visualizer: the visualizer produces exact
 	// frameWidth x height output with zero padding.
 	var rendered string
-	if screen == screenFullVisualizer && m.pureVis && m.layout.paddingH == 0 && m.layout.paddingV == 0 && m.width == m.layout.frameWidth && m.height > 0 && m.isSingleBuiltinVisPane() {
+	if m.spotifyLayout && screen != screenFullVisualizer && !m.usesSimplifiedLayout() {
+		rendered = content
+	} else if screen == screenFullVisualizer && m.pureVis && m.layout.paddingH == 0 && m.layout.paddingV == 0 && m.width == m.layout.frameWidth && m.height > 0 && m.isSingleBuiltinVisPane() {
 		rendered = content
 	} else {
 		rendered = m.renderFramed(content)
@@ -293,6 +299,9 @@ func (m Model) View() tea.View {
 		view.ForegroundColor = ui.ColorText
 	}
 	view.AltScreen = true
+	if m.spotifyLayout {
+		view.MouseMode = tea.MouseModeCellMotion
+	}
 	view.ReportFocus = m.usesTerminalColors()
 	view.KeyboardEnhancements = m.keyboardEnhancements()
 	view.WindowTitle = m.cachedWindowTitle()

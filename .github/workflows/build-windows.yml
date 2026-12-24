@@ -1,0 +1,149 @@
+name: Build Windows (Spotify Layout)
+
+on:
+  push:
+    branches:
+      - spotify-layout
+  schedule:
+    # Weekly auto-sync with upstream every Monday at 03:00 UTC (10:00 ICT)
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      sync_upstream:
+        description: "Sync with upstream main before building"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows-amd64:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: spotify-layout
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Sync with upstream (scheduled / manual)
+        id: sync
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.sync_upstream)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          UPSTREAM_URL="$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.parent.clone_url // empty')"
+          if [ -z "$UPSTREAM_URL" ]; then
+            echo "No parent fork detected; skipping upstream sync."
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git remote add upstream "$UPSTREAM_URL" 2>/dev/null || git remote set-url upstream "$UPSTREAM_URL"
+          git fetch upstream main --tags
+
+          BEHIND="$(git rev-list --count HEAD..upstream/main)"
+          echo "Commits behind upstream/main: $BEHIND"
+
+          if [ "$BEHIND" -eq 0 ]; then
+            if [ "${GITHUB_EVENT_NAME}" = "schedule" ]; then
+              echo "Already up to date on scheduled run; skipping rebuild."
+              echo "should_build=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if ! git rebase upstream/main; then
+            git rebase --abort || true
+            echo "::error::Auto-rebase hit a merge conflict with upstream/main. Run sync-upstream.ps1 locally to resolve."
+            exit 1
+          fi
+
+          git push --force-with-lease origin spotify-layout
+          echo "should_build=true" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Go
+        if: steps.sync.outputs.should_build != 'false'
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+
+      - name: Set up MinGW toolchain (Windows)
+        if: steps.sync.outputs.should_build != 'false'
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2
+        with:
+          msystem: MINGW64
+          path-type: inherit
+          update: true
+          install: >-
+            zip
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-pkg-config
+            mingw-w64-x86_64-libogg
+            mingw-w64-x86_64-libvorbis
+            mingw-w64-x86_64-flac
+            mingw-w64-x86_64-mpg123
+
+      - name: Test layout, config, and footprint
+        if: steps.sync.outputs.should_build != 'false'
+        shell: msys2 {0}
+        env:
+          CGO_ENABLED: "1"
+        run: go test ./config/... ./ui/model/... -run "TestSpotify|TestLayoutConfigAndOverrides|TestModelCopyFootprint|TestReservedKeys"
+
+      - name: Build Windows static binary with icon
+        if: steps.sync.outputs.should_build != 'false'
+        id: build
+        shell: msys2 {0}
+        env:
+          GOARCH: amd64
+          CC: gcc
+        run: |
+          set -euo pipefail
+          VERSION="$(git describe --tags --always --abbrev=7 2>/dev/null || echo "spotify-${GITHUB_SHA::7}")"
+          bash .github/scripts/package-windows.sh amd64 "$VERSION"
+          cp cliamp-windows-amd64.exe cliamp-spotify.exe
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Publish rolling Release (latest-spotify)
+        if: steps.sync.outputs.should_build != 'false'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="latest-spotify"
+          COMMIT_SHORT="$(git rev-parse --short HEAD)"
+          NOTES="Automated Windows static build of cliamp with lightweight Spotify layout (${{ steps.build.outputs.version }}, commit \`${COMMIT_SHORT}\`)."
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" cliamp-spotify.exe --clobber
+            gh release edit "$TAG" --title "cliamp-spotify (Latest)" --notes "$NOTES" --target spotify-layout
+          else
+            gh release create "$TAG" cliamp-spotify.exe \
+              --title "cliamp-spotify (Latest)" \
+              --notes "$NOTES" \
+              --target spotify-layout \
+              --latest
+          fi
+
+      - name: Upload cliamp-spotify.exe artifact
+        if: steps.sync.outputs.should_build != 'false'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: cliamp-spotify-windows-amd64
+          path: cliamp-spotify.exe
+          retention-days: 30
