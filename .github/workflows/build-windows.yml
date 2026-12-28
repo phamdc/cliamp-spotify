@@ -21,7 +21,10 @@ permissions:
 concurrency:
   group: build-windows-${{ github.ref }}
   cancel-in-progress: true
-
+  
+env:
+  GH_REPO: ${{ github.repository }}
+  
 jobs:
   build-windows-amd64:
     runs-on: windows-latest
